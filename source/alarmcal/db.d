@@ -102,7 +102,7 @@ struct Event
     EventType type;
     int maxStudents; // limit to how many students can attend, 0 = no limit.
     int minStudents; // minimum students required to hold the event.
-    int minAdults; // minimum adults required to hold the event (at least one mentor)
+    int minAdults; // minimum adults required to hold the event (if > 0, at least one must be a mentor)
     bool prospectsAllowed; // whether prospects may RSVP to this event
     static @mapping("event_id") @refersTo!PersonEvent Relation people;
     static @mapping("tag_id", "tag_id") @refersTo!Event Relation repeatedEvents;
