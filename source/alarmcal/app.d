@@ -698,9 +698,9 @@ struct IndexViewModel {
         );
         retval.adultCount = retval.mentorCount + retval.parentCount;
         retval.attendeeCount = retval.adultCount + retval.studentCount;
-        retval.mentorsSatisfied = retval.mentorCount >= 1;
+        retval.mentorsSatisfied = ev.event.minAdults == 0 || retval.mentorCount >= 1;
         retval.studentsSatisfied = retval.studentCount >= ev.event.minStudents;
-        retval.studentsMaxxed = currentUser.memberType == MemberType.student && ev.event.minStudents > 0 && retval.studentCount >= ev.event.maxStudents;
+        retval.studentsMaxxed = currentUser.memberType == MemberType.student && ev.event.maxStudents > 0 && retval.studentCount >= ev.event.maxStudents;
         retval.adultsSatisfied = retval.adultCount >= ev.event.minAdults;
         return retval;
     }

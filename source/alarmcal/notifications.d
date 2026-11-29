@@ -10,6 +10,7 @@ import std.datetime;
 import std.array;
 import std.algorithm;
 import core.time;
+import std.range;
 
 import serverino;
 
@@ -109,14 +110,14 @@ void sendEventSlack(Event event, string message, Person recipient) {
     import alarmcal.app : appconfig = config;
     import alarmcal.dietutils : fullDatePrinter, timePrinter;
     import alarmcal.formudas : fieldNameToCapitals;
+    import alarmcal.slack : slackEscape;
     import std.conv : to, text;
 
     if(recipient.slack_id.isNull || !recipient.slackNotifications)
         return;
     // Slack's mrkdwn treats these as control characters
-    static string esc(string s) => s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    dispatchSlack(recipient.slack_id.get, i"$(esc(message))
-*$(esc(event.title))* ($(fieldNameToCapitals(event.type.to!string)) event)
+    dispatchSlack(recipient.slack_id.get, i"$(slackEscape(message))
+*$(slackEscape(event.title))* ($(fieldNameToCapitals(event.type.to!string)) event)
 $(event.start.date.fullDatePrinter), $(event.start.timeOfDay.timePrinter) - $(event.end.timeOfDay.timePrinter)
 <$(appconfig.host)|Manage your participation on alarmcal>".text);
 }
@@ -164,6 +165,10 @@ public void handlePoke() {
             sendEventEmail(ev, "This event is occurring today!", true);
         }
 
+        // warn the team on Slack about any of today's events that can't
+        // happen without more attendees.
+        sendShortfallAlerts(events);
+
         // at the beginning of Sunday, email students and mentors about the
         // week ahead (Monday through the following Sunday, i.e. excluding
         // today and including next Sunday).
@@ -198,4 +203,123 @@ private void sendWeeklyDigest(Date weekStartExclusive) {
     foreach(recipient; db.fetch(recipQuery)) {
         sendWeeklyDigestEmail(recipient, weekEvents);
     }
+}
+
+/// How many more attendees of each kind an event needs to meet its minimums.
+struct EventShortfall {
+    int students;
+    int adults;
+    bool needsMentor;
+    bool any() const => students > 0 || adults > 0 || needsMentor;
+}
+
+/**
+ * Compare an event's minimums against the member types of the people attending.
+ * An event that requires adults also requires at least one of them to be a
+ * mentor (see Event.minAdults); a parent can't fill that slot.
+ */
+EventShortfall eventShortfall(R)(in Event ev, R memberTypes) if (isInputRange!R && is(ElementType!R == MemberType)) {
+    auto result = EventShortfall(
+        students: ev.minStudents,
+        adults: ev.minAdults,
+        needsMentor: ev.minAdults > 0
+    );
+    foreach(mt; memberTypes) {
+        with(MemberType) final switch(mt) {
+            case student:
+                result.students = max(0, result.students - 1);
+                break;
+            case mentor:
+                result.needsMentor = false;
+                goto case parent;
+            case parent:
+                result.adults = max(0, result.adults - 1);
+                break;
+        }
+    }
+    return result;
+}
+
+/// Slack message text (mrkdwn) announcing that an event is short of attendees.
+string shortfallMessage(in Event ev, string locationName, EventShortfall sf) {
+    import alarmcal.dietutils : fullDatePrinter, timePrinter;
+    import alarmcal.slack : slackEscape;
+    import std.format : formattedWrite;
+    import std.array : Appender;
+
+    assert(sf.any());
+
+    Appender!string needs;
+    needs.formattedWrite(":warning: *%s* today (%s, %s - %s",
+            slackEscape(ev.title), ev.start.date.fullDatePrinter, ev.start.timeOfDay.timePrinter, ev.end.timeOfDay.timePrinter);
+    if(locationName.length)
+        needs.formattedWrite(" at %s", slackEscape(locationName));
+    needs ~= ") cannot happen without more attendees. Still needed: ";
+
+    if(sf.students > 0)
+        needs.formattedWrite("%s more student%s", sf.students, sf.students > 1 ? "s" : "");
+    if(sf.adults > 0) {
+        needs.formattedWrite("%s%s more adult%s", sf.students > 0 ? ", " : "", sf.adults, sf.adults > 1 ? "s" : "");
+        if(sf.needsMentor) {
+            needs ~= (sf.adults == 1 ? " (must be a mentor)" : " (at least one a mentor)");
+        }
+    }
+    else if(sf.needsMentor)
+        needs.formattedWrite("%sa mentor", sf.students > 0 ? ", " : "");
+
+    needs ~= ".";
+    return needs.data;
+}
+
+private void sendShortfallAlerts(Event[] events) {
+    import alarmcal.app : appconfig = config;
+    import alarmcal.slack : slackEnabled;
+
+    auto channel = appconfig.slack.eventAlertChannel;
+    if(!slackEnabled || channel.length == 0)
+        return;
+
+    DataSet!PersonEvent peds;
+    DataSet!Location lds;
+    foreach(ev; events) {
+        auto types = db.fetch(select(peds.person.memberType).where(i"$(peds.event_id) = $(ev.id) AND $(peds.attending) = 1"));
+        auto sf = eventShortfall(ev, types);
+        if(!sf.any)
+            continue;
+        auto loc = db.fetchOne(select(lds).where(i"$(lds.id) = $(ev.location_id)"), Location.init);
+        dispatchSlack(channel, shortfallMessage(ev, loc.name, sf));
+    }
+}
+
+unittest {
+    with(MemberType) {
+        Event ev;
+        ev.minStudents = 3;
+        ev.minAdults = 2;
+
+        auto sf = eventShortfall(ev, [student, parent]);
+        assert(sf == EventShortfall(2, 1, true));
+        sf = eventShortfall(ev, [student, student, student, mentor, parent]);
+        assert(!sf.any);
+        // enough adults, but none are mentors
+        sf = eventShortfall(ev, [student, student, student, parent, parent]);
+        assert(sf == EventShortfall(0, 0, true));
+        // extra students don't count as adults
+        sf = eventShortfall(ev, [student, student, student, student, student, mentor]);
+        assert(sf == EventShortfall(0, 1, false));
+
+        // no minimums: never short, no mentor required
+        assert(!eventShortfall(Event.init, MemberType[].init).any);
+    }
+
+    Event ev;
+    ev.title = "Shop <day>";
+    ev.start = DateTime(2026, 11, 26, 18, 0, 0);
+    ev.end = DateTime(2026, 11, 26, 20, 30, 0);
+    auto msg = shortfallMessage(ev, "Shop", EventShortfall(2, 1, true));
+    assert(msg.canFind("*Shop &lt;day&gt;*"), msg);
+    assert(msg.canFind(" at Shop)"), msg);
+    assert(msg.canFind("Still needed: 2 more students, 1 more adult (must be a mentor)."), msg);
+    assert(shortfallMessage(ev, "", EventShortfall(1, 0, true)).canFind("Still needed: 1 more student, a mentor."));
+    assert(shortfallMessage(ev, "", EventShortfall(0, 2, true)).canFind("2 more adults (at least one a mentor)."));
 }

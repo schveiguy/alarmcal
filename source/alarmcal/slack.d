@@ -27,9 +27,22 @@ import sqlbuilder.dialect.sqlite;
 struct SlackConfig {
     @optional string botToken;
     @optional string signingSecret;
+    // Channel ID (or #name) to post alerts about events that don't have enough
+    // attendees on the day they occur. No alerts are posted if unset.
+    @optional string eventAlertChannel;
 }
 
 enum slackApiBase = "https://slack.com/api/";
+
+auto slackEscape(R)(R input) {
+    import std.algorithm.iteration : substitute;
+    // these are considered to be control characters
+    return input.substitute(
+            "&", "&amp;",
+            "<", "&lt;",
+            ">", "&gt;",
+            );
+}
 
 class SlackException : Exception {
     // The error string from Slack's response (e.g. "channel_not_found"), or
