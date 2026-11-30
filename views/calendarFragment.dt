@@ -25,16 +25,17 @@
   - foreach(mon; model.cal)
     div.cal-table-wrap
       table.cal_table
+        colgroup
+          - foreach(i; 0 .. 7)
+            col
         tr
-          th.month_title(colspan="7") #{monthNames[mon[0][$-1].get.date.month]} #{mon[0][$-1].get.date.year}
+          th.month_title(colspan="7")
+            span.month_name #{monthNames[mon[0][$-1].get.date.month]} #{mon[0][$-1].get.date.year}
         tr
-          th.day_title Sun
-          th.day_title Mon
-          th.day_title Tue
-          th.day_title Wed
-          th.day_title Thu
-          th.day_title Fri
-          th.day_title Sat
+          - foreach(dow; ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+            th.day_title
+              span.dow-long #{dow}
+              span.dow-short #{dow[0 .. 1]}
         - foreach(wr; mon)
           tr
             - foreach(d; wr)

@@ -40,29 +40,31 @@ fieldset.datetime-group input {
 }
 
 td.day_num {
-  width: 100px;
   text-align: center;
   border: 1px solid grey;
   background-color: lightgrey;
 }
 td.day {
-  width: 100px;
   height: 50px;
   border: 1px solid black;
   padding: 4px 6px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
 }
 td.unused_day {
-  width: 100px;
   height: 50px;
-}
-td.unused_day_num {
-  width: 100px;
 }
 .cal-table-wrap {
   overflow-x: auto;
   margin-top: 20px;
 }
+/* Fixed layout + an explicit colgroup gives seven equal columns no matter
+   what is in the cells. The table fills the window, but never shrinks below
+   min-width; past that the wrapper scrolls sideways. */
 table.cal_table {
+  width: 100%;
+  min-width: 700px;
+  table-layout: fixed;
   margin-top: 0;
   border-spacing: 0;
   border-collapse: collapse;
@@ -85,6 +87,11 @@ table.cal_table td.day_num.today {
 table.cal_table th.month_title {
     background-color: #57b;
     color: white;
+}
+
+/* weekday headers carry both a full and a one-letter name; options pick one */
+table.cal_table .dow-short {
+  display: none;
 }
 .admin_tool {
   display: inline-block;
@@ -592,13 +599,6 @@ span.low_count {
 
   fieldset.datetime-group input {
     max-width: 100%;
-  }
-
-  td.day_num,
-  td.day,
-  td.unused_day,
-  td.unused_day_num {
-    width: 70px;
   }
 
   td.day {
