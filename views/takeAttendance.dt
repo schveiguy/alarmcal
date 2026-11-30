@@ -1,0 +1,32 @@
+extends layout
+block content
+  - import alarmcal.dietutils;
+  - import std.uri : encodeComponent;
+  h1 Take Attendance for #{ev.title}
+  p.em-meta #{ev.start.date.datePrinter} (#{ev.start.timeOfDay.timePrinter} - #{ev.end.timeOfDay.timePrinter})
+  - if(rows.length == 0)
+    p No students have signed up for this event.
+    p
+      a.em-button(href=(style.length ? "/?style=" ~ encodeComponent(style) : "/")) Back
+  - else
+    p Check each student who is present. Unchecking a student removes their check-in.
+    form(method="POST", action="/performTakeAttendance")
+      input(type="hidden", name="event_id", value=(ev.id))
+      input(type="hidden", name="style", value=(style))
+      div.table-wrap
+        table.item-table.attendance-table
+          thead
+            tr
+              th Present
+              th Student
+          tbody
+            - foreach(row; rows)
+              tr
+                td
+                  input(type="checkbox", id="present_#{row[1].id}", name="present", value=(row[1].id), checked=(row[0]))
+                td
+                  label(for="present_#{row[1].id}") #{row[1].name}
+      .form-group
+        button(type="submit") Save
+        |
+        a.em-button(href=(style.length ? "/?style=" ~ encodeComponent(style) : "/")) Cancel

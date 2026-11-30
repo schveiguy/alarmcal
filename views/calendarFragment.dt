@@ -1,7 +1,7 @@
 - import std.datetime;
 - import alarmcal.dietutils;
 - import alarmcal.db;
-- import alarmcal.app : getTime;
+- import alarmcal.app : getTime, canTakeAttendance, canEditVolunteerHours;
 - import std.traits;
 - import std.uri : encodeComponent;
 - import std.algorithm : map, any, count, joiner, canFind, filter;
@@ -58,7 +58,7 @@
                       | #{ev.event.title} (#{ev.event.start.timeOfDay.timePrinter} - #{ev.event.end.timeOfDay.timePrinter})
                       - if (ev.event.prospectsAllowed)
                         span.prospect-badge(title="Prospects allowed") P
-                      button.event-btn(data-event-info=(model.eventJsonData(ev)), data-is-past=(d.get.date < today ? "true" : "false"), data-hide-people=(currentUser.prospect == true ? "true" : "false"))
+                      button.event-btn(data-event-id=(ev.event.id), data-event-info=(model.eventJsonData(ev)), data-is-past=(d.get.date < today ? "true" : "false"), data-hide-people=(currentUser.prospect == true ? "true" : "false"))
                         svg.info-icon(viewBox="0 0 24 24", xmlns="http://www.w3.org/2000/svg", aria-hidden="true", focusable="false")
                           circle(cx="12", cy="5.3", r="2.0", fill="currentColor")
                           rect(x="10.2", y="9", width="3.6", height="9.4", fill="currentColor")
@@ -164,11 +164,18 @@
                     a.em-button.em-rsvp(href="/rsvp?event_id=#{ev.event.id}&response=attending&style=#{model.params.style}") Attend
                   | &nbsp;
                   a.em-button.em-decline(href="/rsvp?event_id=#{ev.event.id}&response=declined&style=#{model.params.style}") Decline
-              - if(currentUser.memberType == MemberType.mentor && d.get.date <= today)
+              - bool showAttendance = canTakeAttendance(ev);
+              - bool showVolunteer = canEditVolunteerHours(ev.event);
+              - if(showAttendance || showVolunteer || currentUser.admin)
                 | &nbsp;
-                a.em-button.em-volunteer(href="/editVolunteer?event_id=#{ev.event.id}") Volunteer Hours
-              - if(currentUser.admin)
-                | &nbsp;
-                a.em-button.em-edit(href="/editEvent?id=#{ev.event.id}") Edit
-                | &nbsp;
-                a.em-button.em-delete(href="/deleteEvent?id=#{ev.event.id}") Delete
+                details.dropdown.em-manage(data-event-id=(ev.event.id))
+                  summary.em-manage-toggle(title="Manage event", aria-label="Manage event")
+                    img.gear-icon(src="/assets/img/gear.svg", alt="")
+                  div.dropdown-menu
+                    - if(showAttendance)
+                      a(href="/takeAttendance?event_id=#{ev.event.id}&style=#{model.params.style}") Take Attendance
+                    - if(showVolunteer)
+                      a(href="/editVolunteer?event_id=#{ev.event.id}") Volunteer Hours
+                    - if(currentUser.admin)
+                      a(href="/editEvent?id=#{ev.event.id}") Edit Event
+                      a.em-menu-danger(href="/deleteEvent?id=#{ev.event.id}") Delete Event
