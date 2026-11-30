@@ -44,17 +44,20 @@ td.day_num {
   border: 1px solid grey;
   background-color: lightgrey;
 }
+/* rows are at least four lines of text tall (plus the cell padding); the
+   table cell height acts as a minimum and grows with more events */
+td.day,
+td.unused_day {
+  height: 5.6em;
+  height: calc(4lh + 8px);
+}
 td.day {
-  height: 50px;
   border: 1px solid black;
   padding: 4px 6px;
   vertical-align: top;
   /* narrow columns: hyphenate long words rather than chopping them */
   hyphens: auto;
   overflow-wrap: break-word;
-}
-td.unused_day {
-  height: 50px;
 }
 .cal-table-wrap {
   overflow-x: auto;
@@ -139,7 +142,8 @@ table.cal_table .dow-short {
     color: #555;
   }
 
-  td.day_num {
+  td.day_num,
+  td.unused_day_num {
     font-size: 0.8rem;
     border-color: #bbb;
   }
@@ -703,12 +707,6 @@ span.low_count {
 
   fieldset.datetime-group input {
     max-width: 100%;
-  }
-
-  td.day {
-    height: 40px;
-    padding: 3px 4px;
-    font-size: 0.85rem;
   }
 
   p[class^="event-type-"] {
