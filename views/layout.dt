@@ -28,7 +28,7 @@ body(data-admin=(currentUser.admin ? "true" : "false"))
         a(href="/logout") Logout
   script.
     document.addEventListener('click', function (e) {
-      document.querySelectorAll('nav.top-bar details[open]').forEach(function (d) {
+      document.querySelectorAll('details.dropdown[open]').forEach(function (d) {
         if (!d.contains(e.target)) d.removeAttribute('open');
       });
     });

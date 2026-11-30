@@ -166,6 +166,84 @@ details.dropdown .dropdown-menu a:hover {
   background-color: #dde;
 }
 
+/* gear menu holding admin/mentor actions for an event */
+/* The toggle is sized exactly like a.em-button (same font-size, padding and
+   line-height), so it matches the labelled buttons' height. The icon is kept
+   just under one line of text tall so it never makes the line box taller. */
+details.em-manage summary.em-manage-toggle {
+  list-style: none;
+  display: block;
+  padding: .4rem .6rem;
+  font-size: .9rem;
+  line-height: normal;
+  border-radius: 4px;
+  background: #678;
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  details.em-manage summary.em-manage-toggle {
+    padding: .5rem .6rem;
+    font-size: .85rem;
+  }
+}
+
+details.em-manage summary.em-manage-toggle::-webkit-details-marker {
+  display: none;
+}
+
+details.em-manage[open] summary.em-manage-toggle {
+  background: #46a;
+}
+
+details.em-manage .gear-icon {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  /* top-aligned so it fills the line box (about 1.15em tall) without growing it */
+  vertical-align: top;
+}
+
+/* the popup's actions sit at the bottom of the modal, so open the menu upward */
+details.em-manage .dropdown-menu.drop-up {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+details.dropdown .dropdown-menu a.em-menu-danger {
+  color: #c55;
+}
+
+table.attendance-table {
+  margin-bottom: 1em;
+}
+
+table.attendance-table td {
+  vertical-align: middle;
+}
+
+table.attendance-table td:first-child {
+  width: 1%;
+  text-align: center;
+}
+
+table.attendance-table input[type="checkbox"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/* the global label rule adds top padding meant for stacked form fields */
+table.attendance-table label {
+  display: block;
+  padding-top: 0;
+  cursor: pointer;
+}
+
 .table-wrap {
   overflow-x: auto;
 }

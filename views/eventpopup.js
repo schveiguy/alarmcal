@@ -90,14 +90,22 @@ document.addEventListener('DOMContentLoaded', function () {
               : '<a class="em-rsvp" href="/rsvp?event_id=' + eid + '&response=attending">Attend</a>') +
             '<a class="em-decline" href="/rsvp?event_id=' + eid + '&response=declined">Decline</a>';
 
-    var volunteerHtml = d.canEditVolunteer
-      ? '<a class="em-volunteer" href="/editVolunteer?event_id=' + eid + '">Volunteer Hours</a>'
+    /* admin/mentor actions live in a gear dropdown to keep the action row uncluttered */
+    var manageItems =
+      (d.canTakeAttendance ? '<a href="/takeAttendance?event_id=' + eid + '">Take Attendance</a>' : '') +
+      (d.canEditVolunteer ? '<a href="/editVolunteer?event_id=' + eid + '">Volunteer Hours</a>' : '') +
+      (isAdmin
+        ? '<a href="/editEvent?id=' + eid + '">Edit Event</a>' +
+          '<a class="em-menu-danger" href="/deleteEvent?id=' + eid + '">Delete Event</a>'
+        : '');
+    var manageHtml = manageItems
+      ? '<details class="dropdown em-manage">' +
+          '<summary class="em-manage-toggle" title="Manage event" aria-label="Manage event"><img class="gear-icon" src="/assets/img/gear.svg" alt=""></summary>' +
+          '<div class="dropdown-menu drop-up">' + manageItems + '</div>' +
+        '</details>'
       : '';
-
-    var adminHtml = isAdmin
-      ? '<a class="em-edit"   href="/editEvent?id='   + eid + '">Edit</a>' +
-        '<a class="em-delete" href="/deleteEvent?id=' + eid + '">Delete</a>'
-      : '';
+    /* keep the menu open across a silent data refresh */
+    var manageWasOpen = silent && !!modal.querySelector('.em-manage[open]');
 
     modal.innerHTML =
       '<button class="em-close" aria-label="Close">&times;</button>' +
@@ -111,7 +119,12 @@ document.addEventListener('DOMContentLoaded', function () {
       (hidePeople
         ? '<p class="em-meta"><em>' + d.analysis.attendeeCount + ' attending</em></p>'
         : attendeesHtml(d.attendees) + declinedHtml(d.declined)) +
-      '<div class="em-actions">' + rsvpHtml + volunteerHtml + adminHtml + '</div>';
+      '<div class="em-actions">' + rsvpHtml + manageHtml + '</div>';
+
+    if (manageWasOpen) {
+      var m = modal.querySelector('.em-manage');
+      if (m) m.open = true;
+    }
 
     modal.querySelector('.em-close').addEventListener('click', close);
     overlay.classList.add('open');

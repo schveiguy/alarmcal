@@ -648,6 +648,15 @@ bool canEditVolunteerHours(ref const Event ev) {
     return currentUser.memberType == MemberType.mentor && ev.start.date <= cast(Date)getTime();
 }
 
+// Whether to offer Take Attendance for an event on the calendar. Mirrors
+// takeAttendanceDenied, using the already-loaded attendee list.
+bool canTakeAttendance(ref EventInfo ev) {
+    import std.algorithm : canFind;
+    return currentUser.memberType == MemberType.mentor
+        && ev.event.start.date <= cast(Date)getTime()
+        && ev.attendees.canFind!((ref PersonEvent pe) => pe.person_id == currentUser.id && pe.attendanceRecorded);
+}
+
 struct IndexViewModel {
     enum DisplayStyle {
         calendar,
@@ -758,6 +767,7 @@ struct IndexViewModel {
             int minAdults;
             bool prospectsAllowed;
             bool canEditVolunteer; // current user is a mentor and the event has started
+            bool canTakeAttendance; // current user is a mentor checked in to this event
 
             EventAnalysis analysis;
 
@@ -776,6 +786,7 @@ struct IndexViewModel {
                 minAdults: ev.event.minAdults,
                 prospectsAllowed: ev.event.prospectsAllowed,
                 canEditVolunteer: canEditVolunteerHours(ev.event),
+                canTakeAttendance: canTakeAttendance(ev),
 
                 analysis: eventAnalysis(ev),
 
@@ -1639,6 +1650,81 @@ void checkIn(Request request, Output output) {
     }
 }
 
+// Take Attendance: a mentor checks students in to (or out of) an event. The
+// mentor must be attending the event and already checked in themselves, and
+// the event must have started. Returns null when allowed, or the reason it is
+// not.
+string takeAttendanceDenied(ref const Event ev) {
+    import std.format;
+    if(currentUser.memberType != MemberType.mentor)
+        return "Only mentors can take attendance.";
+    if(ev.start.date > cast(Date)getTime())
+        return format("Event %s has not started yet, attendance cannot be taken.", ev.title);
+    DataSet!PersonEvent ds;
+    auto mine = db.fetchOne(select(ds).where(i"$(ds.person_id) = $(currentUser.id) AND $(ds.event_id) = $(ev.id) AND $(ds.attending) = $(true)"), PersonEvent.init);
+    if(mine.id == -1 || !mine.attendanceRecorded)
+        return format("You must be attending and checked in to event %s before taking attendance.", ev.title);
+    return null;
+}
+
+@endpoint
+@getRoute!"/takeAttendance"
+void takeAttendanceForm(Request request, Output output) {
+    static struct params {
+        int event_id;
+        @(form.optional) string style;
+    }
+    auto p = request.get.extract!params;
+    auto ev = db.fetchUsingKey!Event(Event.init, p.event_id);
+    if(ev.id == -1) {
+        output.status = 400;
+        return output.messageRedirect("Invalid event", "Invalid event id provided.");
+    }
+    auto reason = takeAttendanceDenied(ev);
+    if(reason.length) {
+        output.status = 403;
+        return output.messageRedirect("Not allowed", reason);
+    }
+    DataSet!PersonEvent ds;
+    auto rows = db.fetch(select(ds.attendanceRecorded, ds.person).where(i"$(ds.event_id) = $(ev.id) AND $(ds.attending) = 1 AND $(ds.person.memberType) = $(MemberType.student)").orderBy(ds.person.name)).array;
+    auto style = p.style;
+    output.renderDiet!("takeAttendance.dt", currentUser, ev, rows, style);
+}
+
+@endpoint
+@postRoute!"/performTakeAttendance"
+void performTakeAttendance(Request request, Output output) {
+    import std.algorithm : canFind, map;
+    import std.array : array;
+    auto eventId = request.post.read("event_id", "-1").to!int;
+    auto style = request.post.read("style", "");
+    auto ev = db.fetchUsingKey!Event(Event.init, eventId);
+    if(ev.id == -1) {
+        output.status = 400;
+        return output.messageRedirect("Invalid event", "Invalid event id provided.");
+    }
+    auto reason = takeAttendanceDenied(ev);
+    if(reason.length) {
+        output.status = 403;
+        return output.messageRedirect("Not allowed", reason);
+    }
+    // checked boxes arrive as repeated "present" values holding the person id
+    auto present = request.post.readAll("present").map!(to!int).array;
+    DataSet!PersonEvent ds;
+    auto rows = db.fetch(select(ds).where(i"$(ds.event_id) = $(ev.id) AND $(ds.attending) = 1 AND $(ds.person.memberType) = $(MemberType.student)")).array;
+    db.begin();
+    scope(failure) db.rollback();
+    foreach(ref r; rows) {
+        bool here = present.canFind(r.person_id);
+        if(r.attendanceRecorded == here) continue;
+        r.attendanceRecorded = here;
+        db.save(r);
+        infof("%s person_id:%s for event_id:%s by %s", here ? "Checked in" : "Removed check-in of", r.person_id, eventId, currentUser.name);
+    }
+    db.commit();
+    output.redirect(style.length ? "/?style=" ~ style : "/");
+}
+
 @endpoint
 @getRoute!"/assets/css/index.css"
 void indexCss(Request request, Output output) {
@@ -1655,6 +1741,12 @@ void alarmcalCss(Request request, Output output) {
 @getRoute!"/assets/js/eventpopup.js"
 void eventPopupJs(Request request, Output output) {
     output.serveStaticFile("views/eventpopup.js", "text/javascript; charset=utf-8");
+}
+
+@endpoint
+@getRoute!"/assets/img/gear.svg"
+void gearSvg(Request request, Output output) {
+    output.serveStaticFile("views/gear.svg", "image/svg+xml");
 }
 
 @endpoint

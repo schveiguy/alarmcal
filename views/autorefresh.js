@@ -17,7 +17,14 @@ document.addEventListener('DOMContentLoaded', function () {
         return res.ok ? res.text() : Promise.reject(res.status);
       })
       .then(function (html) {
+        var openMenus = Array.prototype.map.call(
+          container.querySelectorAll('details.em-manage[open][data-event-id]'),
+          function (d) { return d.dataset.eventId; });
         container.innerHTML = html;
+        openMenus.forEach(function (id) {
+          var d = container.querySelector('details.em-manage[data-event-id="' + CSS.escape(id) + '"]');
+          if (d) d.open = true;
+        });
         if (window.refreshOpenEventPopup) window.refreshOpenEventPopup();
       })
       .catch(function () { /* skip this refresh; the next interval will retry */ });
