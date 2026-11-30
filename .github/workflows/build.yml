@@ -48,7 +48,7 @@ jobs:
         run: dub build --compiler=ldc2
 
       - name: Package artifact
-        run: tar czf alarmcal.tar.gz alarmcal views/*.css views/*.js
+        run: tar czf alarmcal.tar.gz alarmcal assets
 
       - name: Publish latest release
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'

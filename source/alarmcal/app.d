@@ -145,13 +145,6 @@ void redirect(ref Output output, string location)
     output.status = 303;
 }
 
-void serveStaticFile(ref Output output, string filename, string contentType)
-{
-    output.addHeader("content-type", contentType);
-    static import std.file;
-    output.write(std.file.read(filename));
-}
-
 string getPasswordHash(string input) {
     import botan.passhash.bcrypt;
     import botan.rng.rng;
@@ -1725,34 +1718,15 @@ void performTakeAttendance(Request request, Output output) {
     output.redirect(style.length ? "/?style=" ~ style : "/");
 }
 
+// Static files: /assets/<path> is served from ./assets/<path>, with the
+// content-type picked by serverino from the file extension. serverino has
+// already collapsed any `..` segments in request.path (and doesn't
+// percent-decode it), so it can't escape the assets directory.
 @endpoint
-@getRoute!"/assets/css/index.css"
-void indexCss(Request request, Output output) {
-    output.serveStaticFile("views/index.css", "text/css; charset=utf-8");
-}
-
-@endpoint
-@getRoute!"/assets/css/alarmcal.css"
-void alarmcalCss(Request request, Output output) {
-    output.serveStaticFile("views/alarmcal.css", "text/css; charset=utf-8");
-}
-
-@endpoint
-@getRoute!"/assets/js/eventpopup.js"
-void eventPopupJs(Request request, Output output) {
-    output.serveStaticFile("views/eventpopup.js", "text/javascript; charset=utf-8");
-}
-
-@endpoint
-@getRoute!"/assets/img/gear.svg"
-void gearSvg(Request request, Output output) {
-    output.serveStaticFile("views/gear.svg", "image/svg+xml");
-}
-
-@endpoint
-@getRoute!"/assets/js/autorefresh.js"
-void autoRefreshJs(Request request, Output output) {
-    output.serveStaticFile("views/autorefresh.js", "text/javascript; charset=utf-8");
+@route!(r => r.method == Request.Method.Get && r.path.startsWith("/assets/"))
+void serveAsset(Request request, Output output) {
+    if (!output.serveFile(request.path[1 .. $]))
+        output.status = 404;
 }
 
 // Slack Events API endpoint. Not behind login (see checkSession's allowlist);

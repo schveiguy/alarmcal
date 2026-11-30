@@ -59,6 +59,7 @@ The server reads `alarmcal_config.json5` (JSON5) from the working directory on s
 | `source/alarmcal/dietutils.d` | Template helpers: date/time formatting (`datePrinter`, `timePrinter`) and `parseTime` |
 | `views/*.dt` | Diet HTML templates (calendar/list views, admin CRUD forms, auth flows, `mail*.dt` HTML email bodies) |
 | `views/form.dt` | Generic compile-time form generator — introspects struct fields via UDAs |
+| `assets/` | Static files (CSS, JS, images), served as-is by `serveAsset` in `app.d`: `/assets/<path>` → `./assets/<path>`, content-type picked by serverino from the extension. Not embedded at compile time, so deployments must ship this directory alongside the binary |
 
 ### Key Patterns
 
