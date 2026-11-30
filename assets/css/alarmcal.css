@@ -108,6 +108,70 @@ table.cal_table th.month_title {
 table.cal_table .dow-short {
   display: none;
 }
+
+/* Option B (compact): on a phone the month shrinks to fit the screen and
+   the contents get abbreviated instead: one-letter weekdays, each event as
+   a single-line chip with just its (truncated) title, and the info button
+   dropped -- tapping the chip opens the event popup (eventpopup.js). */
+@media (max-width: 600px) {
+  .cal-table-wrap {
+    margin-left: -0.5em;
+    margin-right: -0.5em;
+  }
+
+  table.cal_table {
+    min-width: 0;
+    border-left: none;
+    border-right: none;
+  }
+
+  table.cal_table .dow-long {
+    display: none;
+  }
+
+  table.cal_table .dow-short {
+    display: inline;
+  }
+
+  table.cal_table th.day_title {
+    font-size: 0.8rem;
+    font-weight: normal;
+    color: #555;
+  }
+
+  td.day_num {
+    font-size: 0.8rem;
+    border-color: #bbb;
+  }
+
+  td.day,
+  td.unused_day {
+    height: 56px;
+  }
+
+  td.day {
+    padding: 2px;
+    border-color: #bbb;
+  }
+
+  td.day p[class^="event-type-"] {
+    margin: 0 0 2px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  td.day p[class^="event-type-"] .ev-time,
+  td.day p[class^="event-type-"] .prospect-badge,
+  td.day p[class^="event-type-"] .event-btn {
+    display: none;
+  }
+}
 .admin_tool {
   display: inline-block;
   padding: 4px 10px;

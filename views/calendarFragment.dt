@@ -56,7 +56,8 @@
                         span.attending_check(title="You are attending") &check; 
                       - else if (analysis.iDeclined)
                         span.declined_mark(title="You have declined") &cross; 
-                      | #{ev.event.title} (#{ev.event.start.timeOfDay.timePrinter} - #{ev.event.end.timeOfDay.timePrinter})
+                      span.ev-title #{ev.event.title}
+                      span.ev-time  (#{ev.event.start.timeOfDay.timePrinter} - #{ev.event.end.timeOfDay.timePrinter})
                       - if (ev.event.prospectsAllowed)
                         span.prospect-badge(title="Prospects allowed") P
                       button.event-btn(data-event-id=(ev.event.id), data-event-info=(model.eventJsonData(ev)), data-is-past=(d.get.date < today ? "true" : "false"), data-hide-people=(currentUser.prospect == true ? "true" : "false"))

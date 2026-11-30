@@ -158,6 +158,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var btn = e.target.closest && e.target.closest('.event-btn');
     if (btn) { e.preventDefault(); openModal(btn); return; }
 
+    /* In the compact phone calendar the info button is hidden and the whole
+       event chip opens the popup instead. */
+    var chip = e.target.closest && e.target.closest('td.day p[class^="event-type-"]');
+    if (chip) {
+      var chipBtn = chip.querySelector('.event-btn');
+      if (chipBtn && getComputedStyle(chipBtn).display === 'none') {
+        e.preventDefault();
+        openModal(chipBtn);
+        return;
+      }
+    }
+
     /* ---------- Show past events (delegated: content is replaced by autorefresh.js) ---------- */
     var showPastBtn = e.target.closest && e.target.closest('#show-past');
     if (showPastBtn) {
