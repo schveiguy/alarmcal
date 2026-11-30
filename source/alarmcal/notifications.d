@@ -272,7 +272,7 @@ string shortfallMessage(in Event ev, string locationName, EventShortfall sf) {
 }
 
 private void sendShortfallAlerts(Event[] events) {
-    import alarmcal.app : appconfig = config;
+    import alarmcal.app : appconfig = config, locationDisplayName;
     import alarmcal.slack : slackEnabled;
 
     auto channel = appconfig.slack.eventAlertChannel;
@@ -287,7 +287,7 @@ private void sendShortfallAlerts(Event[] events) {
         if(!sf.any)
             continue;
         auto loc = db.fetchOne(select(lds).where(i"$(lds.id) = $(ev.location_id)"), Location.init);
-        dispatchSlack(channel, shortfallMessage(ev, loc.name, sf));
+        dispatchSlack(channel, shortfallMessage(ev, loc.locationDisplayName, sf));
     }
 }
 

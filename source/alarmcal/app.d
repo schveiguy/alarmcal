@@ -373,8 +373,8 @@ Person[int] getPersonMap() {
     return result;
 }
 
-/// Value of an event's location_id form field meaning "create/update an ad hoc location from the address field".
-enum adhocLocationChoice = -2;
+/// Value of a db enum field meaning "create/update an ad hoc value from an input field"
+enum adhocChoice = -2;
 
 bool isHttpUrl(string address) {
     import std.algorithm : startsWith;
@@ -408,12 +408,11 @@ int createAdhocLocation(string address) {
 
 /// Remove an ad hoc location once no event refers to it anymore.
 void deleteLocationIfUnused(int id) {
-    auto loc = db.fetchUsingKey(Location.init, id);
-    if(!loc.adhoc) return;
-    DataSet!Event eds;
-    long n = db.fetchOne(select(count(eds.id)).where(eds.location_id, " = ", id.param));
-    if(n == 0) {
-        db.erase(loc);
+    DataSet!Location ds;
+    auto loc = db.fetchOne(select(ds, count(ds.events.id)).where(i"$(ds.id) == $(id)").groupBy(ds.id));
+    if(!loc[0].adhoc) return;
+    if(loc[1] == 0) {
+        db.erase(loc[0]);
         infof("Deleted unused ad hoc location id:%s", id);
     }
 }
@@ -894,9 +893,9 @@ void performAddEvent(Request request, Output output) {
             doRepeat = false;
     }
 
-    if (e.location_id == adhocLocationChoice) {
+    if (e.location_id == adhocChoice) {
         import std.string : strip;
-        auto address = request.post.read("adhoc_address", "").strip;
+        auto address = request.post.read("location_id_adhocVal", "").strip;
         if (address.length == 0) {
             output.status = 400;
             return output.messageRedirect("Error", "Please enter an address or URL for the ad hoc location");
@@ -1229,9 +1228,9 @@ void performEditEvent(Request request, Output output) {
         return output.messageRedirect("Invalid event", i"Invalid event id specified: $(e.id)".text);
     }
 
-    if (e.location_id == adhocLocationChoice) {
+    if (e.location_id == adhocChoice) {
         import std.string : strip;
-        auto address = request.post.read("adhoc_address", "").strip;
+        auto address = request.post.read("location_id_adhocVal", "").strip;
         if (address.length == 0) {
             output.status = 400;
             return output.messageRedirect("Error", "Please enter an address or URL for the ad hoc location");
@@ -1241,9 +1240,9 @@ void performEditEvent(Request request, Output output) {
         bool reuse = false;
         if (oldLoc.adhoc) {
             DataSet!Event lds;
-            long others = db.fetchOne(select(count(lds.id))
-                .where(lds.location_id, " = ", oldLoc.id.param, " AND ", lds.id, " != ", e.id.param));
-            reuse = others == 0;
+            long eventsAtLocation = db.fetchOne(select(count(lds.id))
+                .where(i"$(lds.location_id) = $(oldLoc.id)"));
+            reuse = eventsAtLocation == 1;
         }
         if (reuse) {
             if (oldLoc.address != address) {

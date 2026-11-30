@@ -13,6 +13,9 @@ enum optional;
 // for DateTime types, only edit the time
 enum timeOnly;
 
+// this is the field that adhoc db enums will show as editable on an adhoc selection.
+enum adhocField;
+
 struct dbenum(T) {
     alias Type = T;
 }
@@ -52,3 +55,12 @@ enum showInTable;
 
 // sensitive data for the table
 enum sensitive;
+
+// Get the field name of the adhoc field which will be editable for an adhoc selection.
+template adhocFieldName(T) {
+    static foreach(i; 0 .. T.tupleof.length)
+        static if(hasUDA!(T.tupleof[i], adhocField))
+            enum _af = __traits(identifier, T.tupleof[i]);
+    static assert(is(typeof(_af)), "No adhoc field name found in type ", T);
+    enum adhocFieldName = _af;
+}

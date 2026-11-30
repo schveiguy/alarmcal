@@ -76,10 +76,12 @@ struct Person
 
 struct Location
 {
-    @primaryKey @autoIncrement int id;
+    @primaryKey @autoIncrement int id = -1;
     string name; // empty for ad hoc locations
-    string address; // a street address, or an http(s):// URL for online meetings
+    @adhocField string address; // a street address, or an http(s):// URL for online meetings
     @noform bool adhoc; // created by a single event (or series), hidden from the location list and event location choices
+
+    static @mapping("location_id") @refersTo!Event Relation events;
 }
 
 enum EventType {
@@ -93,7 +95,7 @@ enum EventType {
 
 struct Event
 {
-    @primaryKey @autoIncrement int id;
+    @primaryKey @autoIncrement int id = -1;
     @noform @refersTo!Event("originalEvent") Nullable!int tag_id;
     string title;
     DateTime start;
@@ -152,13 +154,6 @@ T[] getDBEnumValues(T)() {
     static if(__traits(hasMember, T, "adhoc"))
         query = query.where(ds.adhoc, " = ", false.param);
     return db.fetch(query.orderBy(ds.name)).array;
-}
-
-/// If the given location id refers to an ad hoc location, return its address, otherwise an empty string.
-string getAdhocAddress(long id) {
-    auto db = openDB();
-    auto l = db.fetchUsingKey(Location.init, cast(int)id);
-    return l.adhoc ? l.address : "";
 }
 
 Database openDB()
