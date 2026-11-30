@@ -107,11 +107,6 @@ table.cal_table th.month_title {
   }
 }
 
-/* weekday headers carry both a full and a one-letter name; options pick one */
-table.cal_table .dow-short {
-  display: none;
-}
-
 /* Option B (compact): on a phone the month shrinks to fit the screen and
    the contents get abbreviated instead: one-letter weekdays, each event as
    a single-line chip with just its (truncated) title, and the info button
@@ -130,10 +125,6 @@ table.cal_table .dow-short {
 
   table.cal_table .dow-long {
     display: none;
-  }
-
-  table.cal_table .dow-short {
-    display: inline;
   }
 
   table.cal_table th.day_title {

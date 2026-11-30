@@ -7,6 +7,8 @@
 - import std.algorithm : map, any, count, joiner, canFind, filter;
 - import std.conv : to;
 - import std.format : format;
+- import std.string : capitalize;
+- import std.ascii : toUpper;
 - auto today = cast(Date)getTime();
 - auto myTodayEvents = model.cal.joiner.joiner.filter!(d => !d.isNull && d.get.date == today).map!(d => d.get.events.filter!(ev => ev.attendees.any!(att => att.person_id == currentUser.id))).joiner;
 - if (!myTodayEvents.empty)
@@ -32,10 +34,11 @@
           th.month_title(colspan="7")
             span.month_name #{monthNames[mon[0][$-1].get.date.month]} #{mon[0][$-1].get.date.year}
         tr
-          - foreach(dow; ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
+          - foreach(dow; EnumMembers!DayOfWeek)
+            - auto dayName = dow.to!string;
             th.day_title
-              span.dow-long #{dow}
-              span.dow-short #{dow[0 .. 1]}
+              span.dow-initial #{dayName[0].toUpper}
+              span.dow-long #{dayName[1 .. $]}
         - foreach(wr; mon)
           tr
             - foreach(d; wr)
