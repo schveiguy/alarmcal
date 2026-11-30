@@ -2,7 +2,7 @@ extends layout
 block extraHead
   script(src="/assets/js/eventpopup.js")
   script(src="/assets/js/autorefresh.js")
-block content
+block pageTop
   - import std.traits;
   h1 4H-Alarm Team 2079 Activity Calendar
   form.view-toolbar(action="/", method="GET", onchange="this.submit()")
@@ -13,5 +13,6 @@ block content
     select.view-select(name="style", aria-label="Display style")
       - foreach(style; EnumMembers!(typeof(model.params.style)))
         option(value=(style), selected=(model.params.style == style)) #{style}
+block content
   div#calendar-refresh(data-refresh-url="/calendarData")
     include calendarFragment

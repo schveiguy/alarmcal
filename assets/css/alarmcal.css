@@ -196,6 +196,31 @@ table.cal_table .dow-short {
   padding: 0.6em 1em;
 }
 
+/* Nav bar plus whatever the page adds to the pageTop block (the calendar
+   page's title and View toolbar). It stays pinned while the page scrolls;
+   the negative margins let its background cover the body's side padding so
+   content doesn't show beside it. */
+header.page-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -0.5em;
+  padding: 0 0.5em;
+  background-color: #fff;
+  border-bottom: 1px solid #ddd;
+}
+
+header.page-top h1 {
+  margin: 0.2em 0 0.4em;
+}
+
+/* the header stays on screen, so keep it short on phones */
+@media (max-width: 600px) {
+  header.page-top h1 {
+    font-size: 1.15rem;
+  }
+}
+
 nav.top-bar {
   display: flex;
   align-items: flex-start;
