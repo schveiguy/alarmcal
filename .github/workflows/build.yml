@@ -5,6 +5,10 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  # Releases are created in the GitHub UI; this builds the release's tag and
+  # attaches the tarball to it.
+  release:
+    types: [ published ]
 
 permissions:
   contents: write
@@ -47,15 +51,51 @@ jobs:
       - name: Build
         run: dub build --compiler=ldc2
 
+      - name: Generate version info
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_CREATED: ${{ github.event.release.created_at }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "release" ]; then
+            # the release notes entered in the GitHub UI (UI line endings are CRLF)
+            TAG="${RELEASE_TAG}"
+            MESSAGE="$(printf '%s' "${RELEASE_BODY}" | tr -d '\r')"
+            YEAR="${RELEASE_CREATED:0:4}"
+          else
+            TAG="dev-$(git rev-parse --short HEAD)"
+            MESSAGE="$(git log -1 --format=%B HEAD)"
+            YEAR="$(git log -1 --format=%cd --date=format:%Y HEAD)"
+          fi
+          jq -n --arg tag "${TAG}" --arg message "${MESSAGE}" --argjson year "${YEAR}" \
+            '{tag: $tag, message: $message, year: $year}' > assets/version.json
+          cat assets/version.json
+
       - name: Package artifact
         run: tar czf alarmcal.tar.gz alarmcal assets
 
-      - name: Publish latest release
+      - name: Move dev tag to this commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          git tag -f dev
+          git push -f origin refs/tags/dev
+
+      - name: Publish dev release
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: latest
-          name: Latest build
-          make_latest: true
-          body: "Automated build from ${{ github.sha }}"
+          tag_name: dev
+          name: Development build
+          prerelease: true
+          make_latest: false
+          body: "Automated build of master from ${{ github.sha }}"
           files: alarmcal.tar.gz
+
+      # Only attach the tarball; the release's name, notes and "latest" flag
+      # are whatever was set in the GitHub UI.
+      - name: Attach tarball to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${RELEASE_TAG}" alarmcal.tar.gz --clobber

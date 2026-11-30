@@ -6,14 +6,30 @@ I'll fill this out more as I finish the application.
 
 https://alarmrobotics.com
 
-## Downloading the latest build
+## Downloading a build
 
-Every push to `master` builds the project on Ubuntu 24.04 (x86_64) with LDC and publishes the binary plus the static assets to a rolling `latest` release. Download and extract it with:
+Builds are for Linux x86_64. Each tarball contains the `alarmcal` binary plus an `assets/` directory, which must stay next to the binary.
+
+- **Latest release:**
+
+  ```sh
+  curl -L -o alarmcal.tar.gz https://github.com/schveiguy/alarmcal/releases/latest/download/alarmcal.tar.gz
+  ```
+
+- **A specific release** (replace `v1.0.0` with the version you want; see the [releases page](https://github.com/schveiguy/alarmcal/releases)):
+
+  ```sh
+  curl -L -o alarmcal.tar.gz https://github.com/schveiguy/alarmcal/releases/download/v1.0.0/alarmcal.tar.gz
+  ```
+
+- **Development build** (latest `master`, may be unstable):
+
+  ```sh
+  curl -L -o alarmcal.tar.gz https://github.com/schveiguy/alarmcal/releases/download/dev/alarmcal.tar.gz
+  ```
+
+Then extract it:
 
 ```sh
-curl -L -o alarmcal.tar.gz https://github.com/schveiguy/alarmcal/releases/latest/download/alarmcal.tar.gz
 tar xzf alarmcal.tar.gz
-chmod +x alarmcal
 ```
-
-This extracts the `alarmcal` binary and an `assets/` directory next to it, which is where the server expects to find its static assets at runtime.

@@ -4,6 +4,7 @@ head
   title 4H Alarm Calendar
   meta(name="viewport", content="width=device-width, initial-scale=1")
   link(rel="stylesheet", href="/assets/css/alarmcal.css")
+  script(src="/assets/js/about.js")
   block extraHead
 body(data-admin=(currentUser.admin ? "true" : "false"))
   div#session-expired-banner.session-expired-banner(hidden)
@@ -25,7 +26,27 @@ body(data-admin=(currentUser.admin ? "true" : "false"))
         a(href="/editProfile") Edit Profile
         - if(currentUser.memberType == MemberType.student)
           a(href="/volunteer?id=#{currentUser.id}") My Volunteer Hours
+        a#about-link(href="#") About
         a(href="/logout") Logout
+  div#about-modal-overlay(role="dialog", aria-modal="true", aria-label="About")
+    div#about-modal
+      button.em-close(aria-label="Close") &times;
+      h2.em-title 4H-Alarm Robotics Calendar
+      p.em-meta alarmcal &mdash; a custom-built calendar application to assist in tracking events, shop days, and attendance.
+      p.em-meta
+        | Copyright &copy; 
+        span#about-copyright-years 2026
+        |  Steven Schveighoffer
+      p.em-meta License: BSL-1.0
+      p.em-meta
+        a(href="https://alarmrobotics.com", target="_blank", rel="noopener") https://alarmrobotics.com
+      p.em-meta
+        a(href="https://github.com/schveiguy/alarmcal", target="_blank", rel="noopener") https://github.com/schveiguy/alarmcal
+      div.about-version
+        p.em-meta
+          strong Version: 
+          span#about-version-tag Loading&hellip;
+        pre#about-version-message
   script.
     document.addEventListener('click', function (e) {
       document.querySelectorAll('details.dropdown[open]').forEach(function (d) {
