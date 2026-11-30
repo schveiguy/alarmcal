@@ -49,7 +49,9 @@ td.day {
   border: 1px solid black;
   padding: 4px 6px;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  /* narrow columns: hyphenate long words rather than chopping them */
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 td.unused_day {
   height: 50px;
@@ -87,6 +89,19 @@ table.cal_table td.day_num.today {
 table.cal_table th.month_title {
     background-color: #57b;
     color: white;
+}
+
+/* narrower desktop/tablet windows: slimmer chips so whole words still fit */
+@media (max-width: 900px) {
+  td.day {
+    padding: 3px 4px;
+  }
+
+  td.day p[class^="event-type-"] {
+    padding: 3px 5px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
 }
 
 /* weekday headers carry both a full and a one-letter name; options pick one */
