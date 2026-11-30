@@ -7,6 +7,8 @@
 - import std.algorithm : map, any, count, joiner, canFind, filter;
 - import std.conv : to;
 - import std.format : format;
+- import std.string : capitalize;
+- import std.ascii : toUpper;
 - auto today = cast(Date)getTime();
 - auto myTodayEvents = model.cal.joiner.joiner.filter!(d => !d.isNull && d.get.date == today).map!(d => d.get.events.filter!(ev => ev.attendees.any!(att => att.person_id == currentUser.id))).joiner;
 - if (!myTodayEvents.empty)
@@ -25,16 +27,18 @@
   - foreach(mon; model.cal)
     div.cal-table-wrap
       table.cal_table
+        colgroup
+          - foreach(i; 0 .. 7)
+            col
         tr
-          th.month_title(colspan="7") #{monthNames[mon[0][$-1].get.date.month]} #{mon[0][$-1].get.date.year}
+          th.month_title(colspan="7")
+            span.month_name #{monthNames[mon[0][$-1].get.date.month]} #{mon[0][$-1].get.date.year}
         tr
-          th.day_title Sun
-          th.day_title Mon
-          th.day_title Tue
-          th.day_title Wed
-          th.day_title Thu
-          th.day_title Fri
-          th.day_title Sat
+          - foreach(dow; EnumMembers!DayOfWeek)
+            - auto dayName = dow.to!string;
+            th.day_title
+              span.dow-initial #{dayName[0].toUpper}
+              span.dow-long #{dayName[1 .. $]}
         - foreach(wr; mon)
           tr
             - foreach(d; wr)
@@ -55,7 +59,8 @@
                         span.attending_check(title="You are attending") &check; 
                       - else if (analysis.iDeclined)
                         span.declined_mark(title="You have declined") &cross; 
-                      | #{ev.event.title} (#{ev.event.start.timeOfDay.timePrinter} - #{ev.event.end.timeOfDay.timePrinter})
+                      span.ev-title #{ev.event.title}
+                      span.ev-time  (#{ev.event.start.timeOfDay.timePrinter} - #{ev.event.end.timeOfDay.timePrinter})
                       - if (ev.event.prospectsAllowed)
                         span.prospect-badge(title="Prospects allowed") P
                       button.event-btn(data-event-id=(ev.event.id), data-event-info=(model.eventJsonData(ev)), data-is-past=(d.get.date < today ? "true" : "false"), data-hide-people=(currentUser.prospect == true ? "true" : "false"))

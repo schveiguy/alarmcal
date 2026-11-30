@@ -6,28 +6,30 @@ head
   link(rel="stylesheet", href="/assets/css/alarmcal.css")
   script(src="/assets/js/about.js")
   block extraHead
-body(data-admin=(currentUser.admin ? "true" : "false"))
+body(lang="en", data-admin=(currentUser.admin ? "true" : "false"))
   div#session-expired-banner.session-expired-banner(hidden)
     | You have been logged out. Please refresh the page to log in again.
-  nav.top-bar
-    a.admin_tool(href="/") Home
-    - if(currentUser.admin)
+  header.page-top
+    nav.top-bar
+      a.admin_tool(href="/") Home
+      - if(currentUser.admin)
+        details.dropdown
+          summary.admin_tool Admin tools
+          div.dropdown-menu
+            a(href="/persons") Persons
+            a(href="/addPerson") Add Person
+            a(href="/addEvent") Add Event
+            a(href="/locations") Locations
+            a(href="/addLocation") Add Location
       details.dropdown
-        summary.admin_tool Admin tools
+        summary.admin_tool #{currentUser.name}
         div.dropdown-menu
-          a(href="/persons") Persons
-          a(href="/addPerson") Add Person
-          a(href="/addEvent") Add Event
-          a(href="/locations") Locations
-          a(href="/addLocation") Add Location
-    details.dropdown
-      summary.admin_tool #{currentUser.name}
-      div.dropdown-menu
-        a(href="/editProfile") Edit Profile
-        - if(currentUser.memberType == MemberType.student)
-          a(href="/volunteer?id=#{currentUser.id}") My Volunteer Hours
-        a#about-link(href="#") About
-        a(href="/logout") Logout
+          a(href="/editProfile") Edit Profile
+          - if(currentUser.memberType == MemberType.student)
+            a(href="/volunteer?id=#{currentUser.id}") My Volunteer Hours
+          a#about-link(href="#") About
+          a(href="/logout") Logout
+    block pageTop
   div#about-modal-overlay(role="dialog", aria-modal="true", aria-label="About")
     div#about-modal
       button.em-close(aria-label="Close") &times;
