@@ -383,7 +383,8 @@ span.low_count {
     background-color: #555;
 }
 
-#event-modal-overlay {
+#event-modal-overlay,
+#about-modal-overlay {
   display: none;
   position: fixed;
   inset: 0;
@@ -393,11 +394,13 @@ span.low_count {
   justify-content: center;
 }
 
-#event-modal-overlay.open {
+#event-modal-overlay.open,
+#about-modal-overlay.open {
   display: flex;
 }
 
-#event-modal {
+#event-modal,
+#about-modal {
   background: #fff;
   border-radius: 6px;
   padding: 1.5rem;
@@ -421,6 +424,15 @@ span.low_count {
 
 .em-title { margin: 0 2rem .5rem 0; font-size: 1.2rem; }
 .em-meta { margin: .2rem 0; font-size: .9rem; }
+
+.about-version { margin-top: .75rem; border-top: 1px solid #ddd; padding-top: .5rem; }
+#about-version-message {
+  margin: .25rem 0 0;
+  font-size: .85rem;
+  white-space: pre-wrap;
+  font-family: inherit;
+}
+#about-version-message:empty { display: none; }
 
 .em-attendees { margin-top: .75rem; }
 .em-attendees h4 { margin: 0 0 .25rem; }
@@ -551,7 +563,8 @@ span.low_count {
     font-size: 0.85rem;
   }
 
-  #event-modal {
+  #event-modal,
+  #about-modal {
     padding: 1rem;
     width: 94%;
   }
