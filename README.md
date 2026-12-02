@@ -4,6 +4,7 @@ A custom-built calendar application for the 4H ALARM Robotics team (FRC 2079). I
 
 https://alarmrobotics.com
 
+- [Screenshots](#screenshots)
 - [Features](#features)
   - [Main features](#main-features)
   - [Event management](#event-management)
@@ -18,6 +19,20 @@ https://alarmrobotics.com
 - [Data, migrations and backups](#data-migrations-and-backups)
 - [Development](#development)
 - [License](#license)
+
+## Screenshots
+
+**Calendar view.**
+
+![Calendar view](docs/calendar.png)
+
+**Event details.**
+
+![Event details](docs/details.png)
+
+**Team roster.**
+
+![Team roster](docs/roster.png)
 
 ## Features
 
