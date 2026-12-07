@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function refresh() {
     lastRefresh = Date.now();
-    fetch(url + location.search, { credentials: 'same-origin' })
+    fetch(url + location.search, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (res) {
         if (res.status === 401) {
           if (banner) banner.hidden = false;
@@ -56,5 +56,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('visibilitychange', refreshIfStale);
   window.addEventListener('pageshow', function (e) { if (e.persisted) refreshIfStale(); });
 
+  /* a discarded tab can be reloaded from the browser's cache with old data in
+     the page, so refresh right away on load */
+  refresh();
   startTimer();
 });
