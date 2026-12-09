@@ -4,6 +4,7 @@
 - import sqlbuilder.dialect.sqlite;
 - import sqlbuilder.uda;
 - import std.traits;
+- import std.conv : to;
 - import std.datetime;
 - import std.algorithm : canFind;
 - void formFieldNum(T)(string name, string prefix, T defaultVal)
@@ -18,7 +19,7 @@
 - void formFieldEnum(T)(string name, string prefix, T defaultVal)
   select(name="#{prefix}#{name}")
     - static foreach(v; EnumMembers!T)
-      option(value=v, selected=(defaultVal == v)) #{v}
+      option(value=v, selected=(defaultVal == v)) #{toTitle(v.to!string)}
 
 - void formFieldDBEnum(T)(string name, string prefix, T[] options, long defaultVal)
   - enum hasAdhoc = __traits(hasMember, T, "adhoc");
@@ -118,7 +119,7 @@
     - if(!same)
       option(value="null", selected) (various)
     - static foreach(v; EnumMembers!T)
-      option(value=v, selected=(same && val == v)) #{v}
+      option(value=v, selected=(same && val == v)) #{toTitle(v.to!string)}
 
 - void bulkFieldDBEnum(T)(string name, string prefix, T[] options, bool same, long val)
   select(name="#{prefix}#{name}")

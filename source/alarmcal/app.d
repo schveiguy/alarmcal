@@ -1106,7 +1106,7 @@ void editProfileForm(Request request, Output output) {
 void performEditProfile(Request request, Output output) {
     import std.conv : to;
     auto p = currentUser;
-    request.post.extract(p, onlyThese: ["name", "email", "password_hash", "slackNotifications"]);
+    request.post.extract(p, onlyThese: ["name", "email", "password_hash", "slackNotifications", "slackEventAlertOffset"]);
     auto pwChanged = currentUser.password_hash != p.password_hash;
     db.save(p);
     if(pwChanged) {
@@ -1758,10 +1758,19 @@ void processPoke(Request request, Output output) {
         output.status = 403;
         return output.write("Unauthorized!");
     }
+    DateTime previous, current;
+    try {
+        previous = DateTime.fromISOExtString(request.get.read("previous", ""));
+        current = DateTime.fromISOExtString(request.get.read("current", ""));
+    }
+    catch(DateTimeException e) {
+        output.status = 400;
+        return output.write("Invalid poke times");
+    }
     output.status = 200;
     output.write("Poked\n");
     // poke any notifications
-    handlePoke();
+    handlePoke(previous, current);
 }
 
 /* The default configuration is used if you do not implement this function.*/

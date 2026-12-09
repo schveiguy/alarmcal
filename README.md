@@ -208,7 +208,7 @@ Follow these instructions as a slack administrator on your instance. In the futu
 4. Optionally invite the bot to a channel and set `eventAlertChannel` to that channel's id/name to get alerts from alarmcal.
 5. Run `./alarmcal cli slackTest '#your-channel'` to confirm it works.
 
-- **Linking accounts.** Slack members send the bot a DM (or mention it in a channel) with `link` which then links their alarmcal user with their slack user. Emails must be identical in both services for this to work. `unlink` removes the link. After linking, the Slack and calendar email addresses may differ. For now, the only notifications a user receives are for when they change their RSVP. More notifications to come. Slack notifications can be disabled in your profile on alarmcal.
+- **Linking accounts.** Slack members send the bot a DM (or mention it in a channel) with `link` which then links their alarmcal user with their slack user. Emails must be identical in both services for this to work. `unlink` removes the link. After linking, the Slack and calendar email addresses may differ. A linked user receives a DM when they change their RSVP, and when an event they signed up for starts (with a check-in link, unless they have already checked in). Slack notifications can be disabled in your profile on alarmcal.
 - **Alert notifications.** Any events that have a shortfall on the day of the event are posted to the notification channel. More alerts and integrations to come later.
 
 ## Data, migrations and backups

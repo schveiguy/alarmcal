@@ -4,6 +4,8 @@ block extraHead
   script(src="/assets/js/autorefresh.js")
 block pageTop
   - import std.traits;
+  - import std.conv : to;
+  - import alarmcal.formudas : toTitle;
   h1 4H-Alarm Team 2079 Activity Calendar
   form.view-toolbar(action="/", method="GET", onchange="this.submit()")
     span.view-toolbar-label View
@@ -12,7 +14,7 @@ block pageTop
       span My events
     select.view-select(name="style", aria-label="Display style")
       - foreach(style; EnumMembers!(typeof(model.params.style)))
-        option(value=(style), selected=(model.params.style == style)) #{style}
+        option(value=(style), selected=(model.params.style == style)) #{toTitle(style.to!string)}
 block content
   div#calendar-refresh(data-refresh-url="/calendarData")
     include calendarFragment

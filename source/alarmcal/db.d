@@ -55,6 +55,13 @@ enum MemberType {
     mentor
 }
 
+enum AlertOffset {
+    onTime = 0,
+    fifteenMinutes = 15,
+    thirtyMinutes = 30,
+    oneHour = 60,
+}
+
 struct Person
 {
     @primaryKey @autoIncrement int id = -1;
@@ -70,6 +77,7 @@ struct Person
     bool prospect; // has not yet joined the team; limited to prospect-friendly events, and cannot see other attendees
     @noform @sensitive @showInTable Nullable!string slack_id; // Slack user ID, set by the `/link` Slack command
     bool slackNotifications = true; // DM this person about their events (only if linked)
+    AlertOffset slackEventAlertOffset = AlertOffset.onTime; // how long before an event starts to send the Slack starting alert
 
     static @mapping("person_id") @refersTo!PersonEvent Relation events;
 }
@@ -255,6 +263,7 @@ void applyMigrations()
         addPersonSlack(),
         addPersonEventVolunteerAndMessage(),
         addLocationAdhoc(),
+        addPersonAlertOffset(),
     ];
 
     auto db = openDB();
@@ -447,6 +456,13 @@ Migration addPersonSlack() {
     result.name = __FUNCTION__;
     result.add(`ALTER TABLE Person ADD COLUMN slack_id TEXT DEFAULT NULL`);
     result.add(`ALTER TABLE Person ADD COLUMN slackNotifications INTEGER NOT NULL DEFAULT 1`);
+    return result;
+}
+
+Migration addPersonAlertOffset() {
+    Migration result;
+    result.name = __FUNCTION__;
+    result.add(`ALTER TABLE Person ADD COLUMN slackEventAlertOffset INTEGER NOT NULL DEFAULT 0`);
     return result;
 }
 

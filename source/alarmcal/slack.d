@@ -420,7 +420,7 @@ private void linkSlackUser(string slackUser) {
     db.save(person);
     infof("Person id:%d '%s' linked Slack user %s", person.id, person.name, slackUser);
     dispatchSlack(slackUser, "You are now linked to the alarmcal account for " ~ person.name ~
-            ". I will send you a DM when you change your RSVP for an event; you can turn that off in your alarmcal profile. " ~
+            ". I will send you a DM when you change your RSVP for an event, and when an event you signed up for starts; you can turn that off in your alarmcal profile. " ~
             "Use `/unlink` to remove the link.");
 }
 

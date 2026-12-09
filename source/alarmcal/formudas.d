@@ -25,7 +25,7 @@ struct label {
     string text;
 }
 
-string fieldNameToCapitals(string s) pure {
+string toTitle(string s) pure {
     if (s.length == 0) return s;
     import std.ascii : toUpper, isUpper;
     string result = [toUpper(s[0])];
@@ -47,7 +47,7 @@ template getFieldLabel(alias field) {
     static if (hasUDA!(field, label))
         enum getFieldLabel = getUDAs!(field, label)[0].text;
     else
-        enum getFieldLabel = fieldNameToCapitals(__traits(identifier, field));
+        enum getFieldLabel = toTitle(__traits(identifier, field));
 }
 
 // Show the value in the table even if it's noform.

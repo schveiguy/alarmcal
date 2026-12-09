@@ -11,7 +11,7 @@ html
 
     - foreach(we; events)
       p
-        | #{fieldNameToCapitals(we.event.type.to!string)} Event: #{we.event.title}
+        | #{toTitle(we.event.type.to!string)} Event: #{we.event.title}
         br
         | Date: #{we.event.start.date.fullDatePrinter}
         br
