@@ -6,7 +6,7 @@ html
     h1 #{message}
 
     p
-      | #{fieldNameToCapitals(event.type.to!string)} Event: #{event.title}
+      | #{toTitle(event.type.to!string)} Event: #{event.title}
       br
       | Date: #{event.start.date.fullDatePrinter}
       br

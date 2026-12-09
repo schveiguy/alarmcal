@@ -1106,7 +1106,7 @@ void editProfileForm(Request request, Output output) {
 void performEditProfile(Request request, Output output) {
     import std.conv : to;
     auto p = currentUser;
-    request.post.extract(p, onlyThese: ["name", "email", "password_hash", "slackNotifications"]);
+    request.post.extract(p, onlyThese: ["name", "email", "password_hash", "slackNotifications", "slackEventAlertOffset"]);
     auto pwChanged = currentUser.password_hash != p.password_hash;
     db.save(p);
     if(pwChanged) {

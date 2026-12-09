@@ -2,7 +2,7 @@ module alarmcal.mail;
 import alarmcal.db;
 import alarmcal.app : EventInfo;
 import alarmcal.dietutils;
-import alarmcal.formudas : fieldNameToCapitals;
+import alarmcal.formudas : toTitle;
 import alarmcal.notifications : dispatchEmail;
 
 import std.conv;
@@ -60,7 +60,7 @@ void sendEventEmail(Event event, string message, bool isAttending, Person[] reci
             .setPlainTextBody(
 i`$(message)
 
-$(fieldNameToCapitals(event.type.to!string)) Event: $(event.title)
+$(toTitle(event.type.to!string)) Event: $(event.title)
 Date:  $(event.start.date.fullDatePrinter)
 Start: $(event.start.timeOfDay.timePrinter)
 End:   $(event.end.timeOfDay.timePrinter)
@@ -97,7 +97,7 @@ There are $(events.length) event(s) scheduled for the coming week. You are signe
         plainBody ~=
 i`
 
-$(fieldNameToCapitals(we.event.type.to!string)) Event: $(we.event.title)
+$(toTitle(we.event.type.to!string)) Event: $(we.event.title)
 Date:  $(we.event.start.date.fullDatePrinter)
 Start: $(we.event.start.timeOfDay.timePrinter)
 End:   $(we.event.end.timeOfDay.timePrinter)

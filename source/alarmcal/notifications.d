@@ -122,13 +122,13 @@ void sendEventSlack(Event event, string message, Person recipient) {
 /// Slack message text (mrkdwn) describing an event, followed by a link.
 private string eventSlackText(in Event event, string message, string url, string linkText) {
     import alarmcal.dietutils : fullDatePrinter, timePrinter;
-    import alarmcal.formudas : fieldNameToCapitals;
+    import alarmcal.formudas : toTitle;
     import alarmcal.slack : slackEscape;
     import std.conv : to, text;
 
     // Slack's mrkdwn treats these as control characters
     return i"$(slackEscape(message))
-*$(slackEscape(event.title))* ($(fieldNameToCapitals(event.type.to!string)) event)
+*$(slackEscape(event.title))* ($(toTitle(event.type.to!string)) event)
 $(event.start.date.fullDatePrinter), $(event.start.timeOfDay.timePrinter) - $(event.end.timeOfDay.timePrinter)
 <$(url)|$(linkText)>".text;
 }
@@ -206,8 +206,9 @@ public void handlePoke(DateTime previous, DateTime current) {
  */
 private auto startingAttendees(ref Database database, DateTime after, DateTime upTo) {
     DataSet!Event evds;
+    // each person's alert time is the event start minus their slackEventAlertOffset (in minutes)
     auto eventSQL = select(evds, evds.people.person)
-        .where(i"datetime($(evds.start)) > datetime($(after)) AND datetime($(evds.start)) <= datetime($(upTo))") // in time range
+        .where(i"datetime($(evds.start), '-' || $(evds.people.person.slackEventAlertOffset) || ' minutes') > datetime($(after)) AND datetime($(evds.start), '-' || $(evds.people.person.slackEventAlertOffset) || ' minutes') <= datetime($(upTo))") // alert time in range
         .where(i"$(evds.people.attending) = 1 AND $(evds.people.attendanceRecorded) = 0") // is attending and hasn't checked in.
         .where(i"$(evds.people.person.active) = 1 AND $(evds.people.person.slackNotifications) = 1 AND $(evds.people.person.slack_id) IS NOT NULL"); // active user with slack id and notifications turned on.
     return database.fetch(eventSQL);
@@ -224,7 +225,10 @@ private void sendStartingAlerts(DateTime after, DateTime upTo) {
     foreach(ev, recipient; startingAttendees(db, after, upTo)) {
         // askToConfirm so that merely following the link doesn't check anyone in
         auto url = i"$(appconfig.host)/checkIn?event_id=$(ev.id)&askToConfirm=true".text;
-        auto message = eventSlackText(ev, ":alarm_clock: This event is starting now!", url, "Check in");
+        auto offset = recipient.get.slackEventAlertOffset;
+        auto intro = offset == AlertOffset.onTime ? ":alarm_clock: This event is starting now!"
+            : i":alarm_clock: This event is starting in $(cast(int)offset) minutes!".text;
+        auto message = eventSlackText(ev, intro, url, "Check in");
         dispatchSlack(recipient.get.slack_id.get, message);
     }
 }
