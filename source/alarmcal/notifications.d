@@ -46,8 +46,9 @@ private ref const(NotificationConfig) config() {
 void notificationThread() {
     import core.time;
     bool exiting = false;
-    // this will just init the original poke time.
-    poke();
+    // The time covered by the last successful poke. This lives here, in the
+    // main process, because workers are recycled.
+    auto previousPoke = cast(DateTime)getTime();
     // don't do pokes inside the worker
     auto lastPoke = MonoTime.currTime;
     Duration period = ServerinoProcess.isWorker ? Duration.max / 2 : config.periodSeconds.seconds;
@@ -61,7 +62,10 @@ void notificationThread() {
         auto cur = MonoTime.currTime;
         auto elapsed = cur - lastPoke;
         if(!exiting && elapsed >= period) {
-            poke();
+            auto now = cast(DateTime)getTime();
+            // on failure, the next poke covers this time range as well
+            if(poke(previousPoke, now))
+                previousPoke = now;
             lastPoke = cur;
             sleepTime = period;
         }
@@ -108,18 +112,25 @@ void dispatchSlack(string channel, string text, string blocks = null) {
  */
 void sendEventSlack(Event event, string message, Person recipient) {
     import alarmcal.app : appconfig = config;
+
+    if(recipient.slack_id.isNull || !recipient.slackNotifications)
+        return;
+    dispatchSlack(recipient.slack_id.get, eventSlackText(event, message,
+            appconfig.host, "Manage your participation on alarmcal"));
+}
+
+/// Slack message text (mrkdwn) describing an event, followed by a link.
+private string eventSlackText(in Event event, string message, string url, string linkText) {
     import alarmcal.dietutils : fullDatePrinter, timePrinter;
     import alarmcal.formudas : fieldNameToCapitals;
     import alarmcal.slack : slackEscape;
     import std.conv : to, text;
 
-    if(recipient.slack_id.isNull || !recipient.slackNotifications)
-        return;
     // Slack's mrkdwn treats these as control characters
-    dispatchSlack(recipient.slack_id.get, i"$(slackEscape(message))
+    return i"$(slackEscape(message))
 *$(slackEscape(event.title))* ($(fieldNameToCapitals(event.type.to!string)) event)
 $(event.start.date.fullDatePrinter), $(event.start.timeOfDay.timePrinter) - $(event.end.timeOfDay.timePrinter)
-<$(appconfig.host)|Manage your participation on alarmcal>".text);
+<$(url)|$(linkText)>".text;
 }
 
 private void handle(SendSlack ss) {
@@ -131,33 +142,43 @@ private void handle(SendSlack ss) {
         errorf("Could not send Slack message to %s: %s", ss.channel, e.msg);
 }
 
-private void poke() {
+/**
+ * Ask a worker to handle the notifications due in the range (previous, current].
+ * Returns false if the range should be sent again.
+ */
+private bool poke(DateTime previous, DateTime current) {
     import std.net.curl;
+    import std.conv : text;
 
-    auto conn = HTTP("http://127.0.0.1:8080/poke");
+    auto conn = HTTP(text("http://127.0.0.1:8080/poke?previous=", previous.toISOExtString,
+            "&current=", current.toISOExtString));
     conn.addRequestHeader("x-alarmcal-poke-secret", config.alarmcalSecret);
     // need this, or the output gets written by curl to stdout
     conn.onReceive = (data) => data.length;
-    conn.perform();
-    if(conn.statusLine.code != 200) {
-        errorf("Could not send poke message: %s", conn.statusLine);
+    // a failure here must never kill the notification thread
+    try
+        conn.perform();
+    catch(CurlException e) {
+        errorf("Could not send poke message: %s", e.msg);
+        return false;
     }
+    auto code = conn.statusLine.code;
+    if(code != 200)
+        errorf("Could not send poke message: %s", conn.statusLine);
+    // after a 500, some notifications may already have been sent, so don't
+    // repeat the range.
+    return code == 200 || code == 500;
 }
 
-SysTime lastHandledPoke;
-
-public void handlePoke() {
-    auto current = getTime();
-    scope(exit) lastHandledPoke = current;
-
-    // on first run, just get the time and exit.
-    if(lastHandledPoke == SysTime.init)
-        return;
-
-    auto curdate = cast(Date)current;
+/// Send the notifications that became due in the range (previous, current].
+public void handlePoke(DateTime previous, DateTime current) {
+    auto curdate = current.date;
     DataSet!Event evds;
 
-    if(curdate != cast(Date)lastHandledPoke) {
+    // DM attendees about any event that has started since the previous poke.
+    sendStartingAlerts(previous, current);
+
+    if(curdate != previous.date) {
         // at the beginning of each day, email everyone who is signed up about
         // the events that are happening that day.
         auto events = db.fetch(select(evds).where(i"date($(evds.start)) = date($(curdate))")).array;
@@ -175,6 +196,36 @@ public void handlePoke() {
         if(curdate.dayOfWeek == DayOfWeek.sun) {
             sendWeeklyDigest(curdate);
         }
+    }
+}
+
+/**
+ * Events starting in the range (after, upTo], paired with each person who
+ * should be told: attending, not yet checked in, active, and linked to Slack
+ * with notifications turned on.
+ */
+private auto startingAttendees(ref Database database, DateTime after, DateTime upTo) {
+    DataSet!Event evds;
+    auto eventSQL = select(evds, evds.people.person)
+        .where(i"datetime($(evds.start)) > datetime($(after)) AND datetime($(evds.start)) <= datetime($(upTo))") // in time range
+        .where(i"$(evds.people.attending) = 1 AND $(evds.people.attendanceRecorded) = 0") // is attending and hasn't checked in.
+        .where(i"$(evds.people.person.active) = 1 AND $(evds.people.person.slackNotifications) = 1 AND $(evds.people.person.slack_id) IS NOT NULL"); // active user with slack id and notifications turned on.
+    return database.fetch(eventSQL);
+}
+
+private void sendStartingAlerts(DateTime after, DateTime upTo) {
+    import alarmcal.app : appconfig = config;
+    import alarmcal.slack : slackEnabled;
+    import std.conv : text;
+
+    if(!slackEnabled)
+        return;
+
+    foreach(ev, recipient; startingAttendees(db, after, upTo)) {
+        // askToConfirm so that merely following the link doesn't check anyone in
+        auto url = i"$(appconfig.host)/checkIn?event_id=$(ev.id)&askToConfirm=true".text;
+        auto message = eventSlackText(ev, ":alarm_clock: This event is starting now!", url, "Check in");
+        dispatchSlack(recipient.get.slack_id.get, message);
     }
 }
 
@@ -322,4 +373,61 @@ unittest {
     assert(msg.canFind("Still needed: 2 more students, 1 more adult (must be a mentor)."), msg);
     assert(shortfallMessage(ev, "", EventShortfall(1, 0, true)).canFind("Still needed: 1 more student, a mentor."));
     assert(shortfallMessage(ev, "", EventShortfall(0, 2, true)).canFind("2 more adults (at least one a mentor)."));
+}
+
+unittest {
+    auto database = Database(":memory:");
+    database.execute(createTableSql!(Person, true));
+    database.execute(createTableSql!(Location, true));
+    database.execute(createTableSql!(Event, true));
+    database.execute(createTableSql!(PersonEvent, true));
+
+    Location loc;
+    database.create(loc);
+    Event ev;
+    ev.title = "Shop <day>";
+    ev.location_id = loc.id;
+    ev.start = DateTime(2026, 11, 26, 18, 0, 0);
+    ev.end = DateTime(2026, 11, 26, 20, 30, 0);
+    database.create(ev);
+
+    void signUp(string name, bool attending = true, bool checkedIn = false, bool active = true,
+            string slackId = null, bool slackNotifications = true) {
+        Person p;
+        p.name = name;
+        p.email = name ~ "@example.com";
+        p.active = active;
+        p.slackNotifications = slackNotifications;
+        if(slackId.length)
+            p.slack_id = slackId;
+        database.create(p);
+        PersonEvent pe;
+        pe.person_id = p.id;
+        pe.event_id = ev.id;
+        pe.attending = attending;
+        pe.attendanceRecorded = checkedIn;
+        database.create(pe);
+    }
+    signUp("expected", slackId: "U1");
+    signUp("noslack");
+    signUp("optedout", slackId: "U2", slackNotifications: false);
+    signUp("declined", attending: false, slackId: "U3");
+    signUp("checkedin", checkedIn: true, slackId: "U4");
+    signUp("inactive", active: false, slackId: "U5");
+
+    string[] who(DateTime after, DateTime upTo) {
+        return startingAttendees(database, after, upTo).map!(r => r[1].get.name).array;
+    }
+
+    auto before = DateTime(2026, 11, 26, 17, 59, 0);
+    auto later = DateTime(2026, 11, 26, 18, 1, 0);
+    // an event is picked up by exactly one of two adjacent poke windows,
+    // and only the people who should be told are returned.
+    assert(who(before, ev.start) == ["expected"]);
+    assert(who(ev.start, later) == []);
+    assert(who(before - 1.minutes, before) == []);
+
+    auto msg = eventSlackText(ev, "Starting!", "https://example.com/x", "Check in");
+    assert(msg.canFind("*Shop &lt;day&gt;*"), msg);
+    assert(msg.canFind("<https://example.com/x|Check in>"), msg);
 }
